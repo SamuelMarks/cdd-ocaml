@@ -1,0 +1,13 @@
+(library
+ (name cdd_ocaml_cli)
+ (modules cli_args cli_runner)
+ (libraries cdd_ocaml)
+ (instrumentation
+  (backend bisect_ppx_ng)))
+
+(executable
+ (name main)
+ (public_name cdd-ocaml)
+ (package cdd-ocaml)
+ (modules main)
+ (libraries cdd_ocaml cdd_ocaml_cli))

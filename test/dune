@@ -1,0 +1,69 @@
+(library
+ (name test_runner)
+ (modules test_runner)
+ (libraries unix))
+
+(test
+ (name test_quality_tools)
+ (modules test_quality_tools)
+ (libraries test_runner unix)
+ (deps
+  ../.pre-commit-config.yaml
+  ../Makefile
+  ../make.bat
+  ../tools/check_doc_coverage.exe
+  ../tools/check_coverage.exe
+  ../tools/format_code.exe
+  ../tools/update_shields.exe))
+
+(test
+ (name test_span_error)
+ (modules test_span_error)
+ (libraries cdd_ocaml test_runner))
+
+(test
+ (name test_naming)
+ (modules test_naming)
+ (libraries cdd_ocaml test_runner))
+
+(test
+ (name test_json)
+ (modules test_json)
+ (libraries cdd_ocaml test_runner))
+
+(test
+ (name test_schema_infer)
+ (modules test_schema_infer)
+ (libraries cdd_ocaml test_runner))
+
+(test
+ (name test_lexer_cst)
+ (modules test_lexer_cst)
+ (libraries cdd_ocaml test_runner))
+
+(test
+ (name test_json_to_udt)
+ (modules test_json_to_udt)
+ (libraries cdd_ocaml test_runner))
+
+(test
+ (name test_udt_to_json)
+ (modules test_udt_to_json)
+ (libraries cdd_ocaml test_runner))
+
+(test
+ (name test_codec_gen)
+ (modules test_codec_gen)
+ (libraries cdd_ocaml test_runner unix)
+ (deps ../tools/check_doc_coverage.exe))
+
+(test
+ (name test_patcher)
+ (modules test_patcher)
+ (libraries cdd_ocaml test_runner))
+
+(test
+ (name test_cli)
+ (modules test_cli)
+ (libraries cdd_ocaml cdd_ocaml_cli test_runner unix)
+ (deps ../bin/main.exe))

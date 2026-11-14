@@ -1,0 +1,112 @@
+# ==============================================================================
+# cdd-ocaml — EditorConfig Specification (https://editorconfig.org)
+# ==============================================================================
+
+root = true
+
+# ------------------------------------------------------------------------------
+# Global Defaults
+# ------------------------------------------------------------------------------
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+tab_width = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# ------------------------------------------------------------------------------
+# OCaml 5.5 Sources, Interfaces, Lexers & Parsers
+# ------------------------------------------------------------------------------
+[*.{ml,mli,mll,mly,mlx,eliom,eliomi}]
+indent_style = space
+indent_size = 2
+max_line_length = off
+
+[.ocamlinit]
+indent_style = space
+indent_size = 2
+
+# ------------------------------------------------------------------------------
+# Dune S-Expression Build Files (1-Space Nested S-Expr Indentation)
+# ------------------------------------------------------------------------------
+[{dune,dune-project,dune-workspace,*.dune,*.sexp}]
+indent_style = space
+indent_size = 1
+
+# ------------------------------------------------------------------------------
+# OPAM Package Manifests & Tooling Configs
+# ------------------------------------------------------------------------------
+[*.{opam,opam.template,opam.locked}]
+indent_style = space
+indent_size = 2
+
+[{.ocamlformat,.ocp-indent}]
+indent_style = space
+indent_size = 2
+
+# ------------------------------------------------------------------------------
+# Makefiles (Hard Tab Recipe Indentation Required by POSIX Make)
+# ------------------------------------------------------------------------------
+[{Makefile,GNUmakefile,*.mk}]
+indent_style = tab
+indent_size = 8
+tab_width = 8
+
+# ------------------------------------------------------------------------------
+# JSON, JSON Schema, YAML, TOML, XML & Web Assets
+# ------------------------------------------------------------------------------
+[*.{json,jsonc,yml,yaml,toml,xml,html,css,scss,svg}]
+indent_style = space
+indent_size = 2
+
+# ------------------------------------------------------------------------------
+# Shell & Automation Scripts
+# ------------------------------------------------------------------------------
+[*.{sh,bash,zsh}]
+indent_style = space
+indent_size = 2
+
+[*.{bat,cmd,ps1}]
+end_of_line = crlf
+indent_style = space
+indent_size = 2
+
+[*.py]
+indent_style = space
+indent_size = 4
+
+[*.{c,h,cpp,hpp,rs}]
+indent_style = space
+indent_size = 4
+
+[*.go]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+# ------------------------------------------------------------------------------
+# Documentation & Plain Text
+# Preserve intentional trailing two-space Markdown line breaks.
+# ------------------------------------------------------------------------------
+[*.{md,markdown,mld}]
+indent_style = space
+indent_size = 2
+trim_trailing_whitespace = false
+max_line_length = off
+
+[{LICENSE,LICENSE.*,CHANGES*,CHANGELOG*,NOTICE*,*.txt,*.rst}]
+indent_style = space
+indent_size = 2
+
+# ------------------------------------------------------------------------------
+# Git, Editor & Patch Files
+# ------------------------------------------------------------------------------
+[{.gitignore,.gitattributes,.editorconfig}]
+indent_style = space
+indent_size = 2
+
+[*.{patch,diff}]
+insert_final_newline = false
+trim_trailing_whitespace = false

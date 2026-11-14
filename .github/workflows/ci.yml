@@ -1,0 +1,245 @@
+name: CI & Release
+
+on:
+  push:
+    branches:
+      - master
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+
+jobs:
+  lint:
+    name: Lint (Warnings, OPAM, Odoc & 100% Doc Coverage)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up OCaml 5.5
+        uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.5"
+          cache: true
+
+      - name: Install lint and documentation dependencies
+        run: opam install . --deps-only --with-test --with-doc
+
+      - name: Lint OPAM package manifest
+        run: opam lint cdd-ocaml.opam
+
+      - name: Verify OPAM manifest matches dune-project
+        run: |
+          opam exec -- dune build cdd-ocaml.opam
+          git diff --exit-code -- cdd-ocaml.opam
+
+      - name: Run strict compiler, odoc, formatting, and 100% doc-coverage checks
+        run: |
+          opam exec -- make lint
+          opam exec -- dune exec tools/update_shields.exe -- --readme README.md --doc-dirs lib,bin,tools --check
+
+  test:
+    name: Test (${{ matrix.os }}${{ matrix.coverage && ' + 100% Coverage' || '' }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            coverage: true
+          - os: ubuntu-24.04-arm
+            coverage: false
+          - os: macos-15
+            coverage: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up OCaml 5.5
+        uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.5"
+          cache: true
+
+      - name: Install build and test dependencies
+        run: opam install . --deps-only --with-test
+
+      - name: Build workspace
+        run: opam exec -- make build
+
+      - name: Run unit and CLI integration test suites
+        run: opam exec -- make test
+
+      - name: Enforce 100% line, branch, and expression test coverage
+        if: matrix.coverage
+        run: |
+          opam exec -- make coverage
+          opam exec -- dune exec tools/update_shields.exe -- --readme README.md --coverage-summary coverage.summary --coverage-xml coverage.xml --check
+
+      - name: Upload coverage reports
+        if: matrix.coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: |
+            coverage.xml
+            coverage.summary
+          if-no-files-found: error
+          retention-days: 14
+
+  build-release-assets:
+    name: Build Release Archive (${{ matrix.target }})
+    needs:
+      - lint
+      - test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: linux-x86_64
+            os: ubuntu-latest
+            archive_ext: tar.gz
+            bin_ext: ""
+            with_extras: true
+          - target: linux-arm64
+            os: ubuntu-24.04-arm
+            archive_ext: tar.gz
+            bin_ext: ""
+            with_extras: false
+          - target: macos-arm64
+            os: macos-15
+            archive_ext: tar.gz
+            bin_ext: ""
+            with_extras: false
+          - target: windows-x86_64
+            os: windows-latest
+            archive_ext: zip
+            bin_ext: ".exe"
+            with_extras: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Export clean source archive
+        if: matrix.with_extras
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          mkdir -p release-assets
+          git archive --format=tar.gz --prefix="cdd-ocaml-${TAG#v}/" -o "release-assets/cdd-ocaml-${TAG}-src.tar.gz" HEAD
+
+      - name: Set up OCaml 5.5
+        uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.5"
+          cache: true
+
+      - name: Install package build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ matrix.with_extras }}" = "true" ]; then
+            opam install . --deps-only --with-doc
+          else
+            opam install . --deps-only
+          fi
+
+      - name: Build release binary
+        shell: bash
+        run: opam exec -- dune build -p cdd-ocaml @install
+
+      - name: Smoke-test compiled CLI binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN="_build/default/bin/main.exe"
+          VERSION_OUT="$("${BIN}" --version)"
+          echo "Built binary version: ${VERSION_OUT}"
+          "${BIN}" --help > /dev/null
+
+      - name: Package platform binary archive and documentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          TARGET="${{ matrix.target }}"
+          BIN_NAME="cdd-ocaml${{ matrix.bin_ext }}"
+          BUNDLE_NAME="cdd-ocaml-${TAG}-${TARGET}"
+          STAGE_DIR="dist/${BUNDLE_NAME}"
+
+          mkdir -p "${STAGE_DIR}" release-assets
+          cp "_build/default/bin/main.exe" "${STAGE_DIR}/${BIN_NAME}"
+          chmod 0755 "${STAGE_DIR}/${BIN_NAME}"
+          cp README.md USAGE.md ARCHITECTURE.md cdd-ocaml.opam "${STAGE_DIR}/"
+
+          if [ "${{ matrix.archive_ext }}" = "zip" ]; then
+            (cd dist && 7z a -tzip "../release-assets/${BUNDLE_NAME}.zip" "${BUNDLE_NAME}" > /dev/null)
+          else
+            tar -C dist -czf "release-assets/${BUNDLE_NAME}.tar.gz" "${BUNDLE_NAME}"
+          fi
+
+          if [ "${{ matrix.with_extras }}" = "true" ]; then
+            opam exec -- dune build -p cdd-ocaml @doc
+            DOC_BUNDLE="cdd-ocaml-${TAG}-doc"
+            mkdir -p "dist/${DOC_BUNDLE}"
+            cp -R _build/default/_doc/_html/. "dist/${DOC_BUNDLE}/"
+            tar -C dist -czf "release-assets/${DOC_BUNDLE}.tar.gz" "${DOC_BUNDLE}"
+          fi
+
+      - name: Upload packaged release assets
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-asset-${{ matrix.target }}
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish GitHub Release
+    needs:
+      - lint
+      - test
+      - build-release-assets
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: release-asset-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        run: |
+          set -euo pipefail
+          cd release-assets
+          ls -lh
+          sha256sum cdd-ocaml-* > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Publish release to GitHub Releases
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: cdd-ocaml ${{ github.ref_name }}
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/cdd-ocaml-*
+            release-assets/SHA256SUMS

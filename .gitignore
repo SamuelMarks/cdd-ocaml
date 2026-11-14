@@ -1,0 +1,228 @@
+# ==============================================================================
+# cdd-ocaml — Root Git Ignore Rules
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# OCaml & Dune Build Artifacts
+# ------------------------------------------------------------------------------
+/_build/
+_build/
+.dune/
+*.install
+*.corrected
+*.romeo
+*.ml.pp
+*.mli.pp
+
+# Standalone OCaml Bytecode / Native Compiler Outputs
+*.byte
+*.native
+*.bc
+*.exe
+*.out
+*.app
+*.cm[aiox]
+*.cmx[as]
+*.cmt
+*.cmti
+*.annot
+*.spot
+*.spit
+*.ast
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.dylib
+*.s
+*.asm
+ocamlprof.dump
+
+# Interactive Toplevels (utop / ocaml)
+.utop-history
+.ocamlinit.local
+
+# ------------------------------------------------------------------------------
+# OPAM & Local Package Switches
+# ------------------------------------------------------------------------------
+/_opam/
+_opam/
+*.opam.template.tmp
+
+# ------------------------------------------------------------------------------
+# Code Coverage, Profiling & Quality Reports (bisect_ppx_ng / bisect_ppx)
+# ------------------------------------------------------------------------------
+/_coverage/
+_coverage/
+/coverage/
+coverage/
+*.coverage
+bisect*.out
+coverage.xml
+coverage.json
+coverage.lcov
+coverage.summary
+lcov.info
+*.ctf
+gmon.out
+perf.data
+perf.data.old
+
+# ------------------------------------------------------------------------------
+# Documentation Generation (odoc / sherlodoc)
+# ------------------------------------------------------------------------------
+/_doc/
+_doc/
+/_html/
+_html/
+
+# ------------------------------------------------------------------------------
+# OCaml Tooling, LSP, Merlin & Formatters
+# ------------------------------------------------------------------------------
+.merlin
+.ocamlformat-ignore
+.ocamlformat-ws-root
+.ocp-indent.cache
+
+# ------------------------------------------------------------------------------
+# Release Staging, Archives & Checksums
+# ------------------------------------------------------------------------------
+/dist/
+/release/
+/release-assets/
+*.tar
+*.tar.gz
+*.tgz
+*.tar.bz2
+*.tbz
+*.tar.xz
+*.tar.zst
+*.zip
+*.7z
+*.sha256
+SHA256SUMS
+
+# ------------------------------------------------------------------------------
+# Editors & IDEs
+# ------------------------------------------------------------------------------
+# VS Code / Cursor / Windsurf
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
+*.code-workspace
+.history/
+
+# JetBrains (IntelliJ IDEA, CLion, etc.)
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Vim / Neovim
+*.swp
+*.swo
+*.swn
+*.zwc
+*~
+.*.un~
+.netrwhist
+Session.vim
+Sessionx.vim
+
+# Emacs
+.#*
+#*#
+*.elc
+auto-save-list/
+.dir-locals.2.el
+tramp
+flycheck_*.ml
+flycheck_*.mli
+
+# Zed / Sublime Text / Helix
+.zed/
+*.sublime-project
+*.sublime-workspace
+
+# Tags, Caches & Code Indexing
+tags
+TAGS
+!TAGS/
+cscope.*
+GTAGS
+GRTAGS
+GPATH
+.cache/
+.clangd/
+compile_commands.json
+
+# ------------------------------------------------------------------------------
+# Operating System Metadata
+# ------------------------------------------------------------------------------
+# macOS
+.DS_Store
+.DS_Store?
+.AppleDouble
+.LSOverride
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+*.stackdump
+
+# Linux
+.directory
+.Trash-*
+.nfs*
+
+# ------------------------------------------------------------------------------
+# Temporary Files, Logs, Crash Dumps & Local Environments
+# ------------------------------------------------------------------------------
+/tmp/
+/temp/
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*.log
+*.pid
+*.seed
+*.pid.lock
+core
+core.*
+vgcore.*
+
+# Local Environment & Secret Overrides
+.env
+.env.*
+!.env.example
+.direnv/
+.envrc.local

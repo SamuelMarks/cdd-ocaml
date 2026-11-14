@@ -1,0 +1,5 @@
+(library
+ (name cdd_ocaml)
+ (public_name cdd-ocaml)
+ (instrumentation
+  (backend bisect_ppx_ng)))

@@ -1,0 +1,75 @@
+# ==============================================================================
+# cdd-ocaml — PyPI pre-commit Configuration (https://pre-commit.com)
+# ==============================================================================
+# Self-contained `repo: local` hooks requiring zero external network clones.
+#
+# Install git hook:  pre-commit install
+# Run all hooks:     pre-commit run --all-files
+
+minimum_pre_commit_version: "3.2.0"
+default_stages: [pre-commit]
+fail_fast: false
+
+repos:
+  - repo: local
+    hooks:
+      - id: check-merge-conflict
+        name: Check for unresolved Git merge conflict markers
+        description: Rejects files containing unresolved Git conflict markers.
+        entry: bash -c 'for f in "$@"; do if [ -f "$f" ] && grep -Eq "^(<<<<<<< |\|\|\|\|\|\|\| |>>>>>>> )" "$f"; then echo "Unresolved merge conflict marker in $f" >&2; exit 1; fi; done' --
+        language: system
+        types: [text]
+
+      - id: fmt
+        name: Auto-format code and recheck formatting
+        description: Runs auto-code-format fix (`make fmt`) across Dune, OPAM, OCaml, Makefile, config, and Markdown files, then rechecks (`make fmt-check`).
+        entry: bash -c 'export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin" && set -euo pipefail && make fmt && make fmt-check'
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+
+      - id: build
+        name: Build workspace
+        description: Compiles SDK library, CLI binary, quality tools, and test executables (`make build`) with strict fatal warnings.
+        entry: bash -c 'export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin" && exec make build'
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+
+      - id: lint
+        name: Lint code, OPAM manifest, odoc, and 100% doc coverage
+        description: Runs strict compiler warnings, OPAM manifest lint, fatal odoc checks, 100% doc coverage audit, and format check (`make lint`).
+        entry: bash -c 'export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin" && exec make lint'
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+
+      - id: test
+        name: Run unit and CLI integration test suites
+        description: Executes all unit, property, and OS subprocess CLI integration test suites (`make test`).
+        entry: bash -c 'export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin" && exec make test'
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+
+      - id: doc-coverage-shield
+        name: Add/update '% doc coverage' shield in README.md
+        description: Computes exact OCaml documentation coverage percentage across lib, bin, and tools and adds/updates the Doc Coverage shield in README.md.
+        entry: bash -c 'export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin" && exec make doc-shield'
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true
+
+      - id: test-coverage-shield
+        name: Add/update '% test coverage' shield in README.md
+        description: Runs instrumented bisect_ppx_ng test coverage, adds/updates the Test Coverage shield in README.md, and enforces 100% coverage.
+        entry: bash -c 'export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin" && exec make test-shield'
+        language: system
+        pass_filenames: false
+        always_run: true
+        require_serial: true

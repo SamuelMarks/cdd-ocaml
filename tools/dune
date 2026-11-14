@@ -1,0 +1,3 @@
+(executables
+ (names check_doc_coverage check_coverage format_code update_shields)
+ (libraries unix))

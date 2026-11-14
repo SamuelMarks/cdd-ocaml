@@ -1,0 +1,151 @@
+# ==============================================================================
+# cdd-ocaml — Root Git Attributes
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Default Text Normalization
+# ------------------------------------------------------------------------------
+* text=auto eol=lf
+
+# ------------------------------------------------------------------------------
+# OCaml Source, Interface, Lexer/Parser & Build Specifications
+# ------------------------------------------------------------------------------
+*.ml            text eol=lf diff=ocaml linguist-language=OCaml
+*.mli           text eol=lf diff=ocaml linguist-language=OCaml
+*.mll           text eol=lf diff=ocaml linguist-language=OCaml
+*.mly           text eol=lf diff=ocaml linguist-language=Menhir
+*.mlx           text eol=lf diff=ocaml linguist-language=OCaml
+*.eliom         text eol=lf diff=ocaml linguist-language=OCaml
+*.eliomi        text eol=lf diff=ocaml linguist-language=OCaml
+.ocamlinit      text eol=lf diff=ocaml linguist-language=OCaml
+
+# Dune & OPAM Manifests
+dune            text eol=lf linguist-language=Dune
+**/dune         text eol=lf linguist-language=Dune
+dune-project    text eol=lf linguist-language=Dune
+dune-workspace  text eol=lf linguist-language=Dune
+*.dune          text eol=lf linguist-language=Dune
+*.sexp          text eol=lf
+*.opam          text eol=lf
+*.opam.template text eol=lf
+*.opam.locked   text eol=lf
+.ocamlformat    text eol=lf
+.ocp-indent     text eol=lf
+
+# ------------------------------------------------------------------------------
+# Build Scripts, Shell Scripts & Platform Wrappers
+# ------------------------------------------------------------------------------
+Makefile        text eol=lf
+GNUmakefile     text eol=lf
+*.mk            text eol=lf
+*.sh            text eol=lf diff=bash
+*.bash          text eol=lf diff=bash
+*.zsh           text eol=lf
+
+# Explicit CRLF for Windows-Native Batch & PowerShell Scripts
+*.bat           text eol=crlf
+*.cmd           text eol=crlf
+*.ps1           text eol=crlf
+
+# ------------------------------------------------------------------------------
+# Structured Data, Schemas, CI Workflows & Dotfiles
+# ------------------------------------------------------------------------------
+*.json          text eol=lf
+*.jsonc         text eol=lf
+*.schema.json   text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+*.toml          text eol=lf
+*.xml           text eol=lf
+*.html          text eol=lf diff=html
+*.css           text eol=lf diff=css
+*.svg           text eol=lf
+*.patch         text eol=lf -whitespace
+*.diff          text eol=lf -whitespace
+
+.editorconfig   text eol=lf
+.gitattributes  text eol=lf
+.gitignore      text eol=lf
+
+# ------------------------------------------------------------------------------
+# Documentation & Plain Text (GitHub Linguist Documentation Classification)
+# ------------------------------------------------------------------------------
+*.md            text eol=lf diff=markdown linguist-documentation
+*.markdown      text eol=lf diff=markdown linguist-documentation
+*.mld           text eol=lf linguist-documentation
+*.rst           text eol=lf linguist-documentation
+*.txt           text eol=lf
+LICENSE         text eol=lf linguist-documentation
+LICENSE.*       text eol=lf linguist-documentation
+COPYING*        text eol=lf linguist-documentation
+CHANGES*        text eol=lf linguist-documentation
+CHANGELOG*      text eol=lf linguist-documentation
+NOTICE*         text eol=lf linguist-documentation
+
+# Generated OPAM Manifest (Derived from dune-project)
+cdd-ocaml.opam  linguist-generated=true
+
+# ------------------------------------------------------------------------------
+# Binary Artifacts & Archives (Disable Line-Ending Conversion & Text Diffs)
+# ------------------------------------------------------------------------------
+# Compiled OCaml & Native Binaries
+*.bc            binary
+*.exe           binary
+*.dll           binary
+*.so            binary
+*.dylib         binary
+*.a             binary
+*.lib           binary
+*.o             binary
+*.obj           binary
+*.cma           binary
+*.cmi           binary
+*.cmo           binary
+*.cmx           binary
+*.cmxa          binary
+*.cmxs          binary
+*.cmt           binary
+*.cmti          binary
+*.annot         binary
+*.wasm          binary
+
+# Archives & Compressed Bundles
+*.7z            binary
+*.bz2           binary
+*.gz            binary
+*.lz4           binary
+*.rar           binary
+*.tar           binary
+*.tbz           binary
+*.tgz           binary
+*.xz            binary
+*.zip           binary
+*.zst           binary
+
+# Images, Fonts & Documents
+*.bmp           binary
+*.eot           binary
+*.gif           binary
+*.ico           binary
+*.jpeg          binary
+*.jpg           binary
+*.otf           binary
+*.pdf           binary
+*.png           binary
+*.ttf           binary
+*.webp          binary
+*.woff          binary
+*.woff2         binary
+
+# ------------------------------------------------------------------------------
+# Git Archive Exclusions (`git archive` / Source Release Tarballs)
+# Keep lib/, bin/, test/, tools/, dune*, Makefile, *.opam, and user docs intact
+# so `opam install --with-test --with-doc` works directly from release archives.
+# ------------------------------------------------------------------------------
+.editorconfig           export-ignore
+.gitattributes          export-ignore
+.github                 export-ignore
+.github/**              export-ignore
+.gitignore              export-ignore
+.pre-commit-config.yaml export-ignore
+TODO_PLAN.md            export-ignore
