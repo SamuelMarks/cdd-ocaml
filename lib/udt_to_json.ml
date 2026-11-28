@@ -84,6 +84,29 @@ let record_field_doc (rf : Cst.record_field) =
       | Some d -> clean_doc_prose d
       | None -> None)
 
+(** Validates that an extracted UDT contains no duplicate OCaml field names or duplicate effective JSON keys.
+    @param udt_name Enclosing UDT name for diagnostics.
+    @param fields Extracted ordered fields.
+    @return [Ok ()] when all OCaml names and JSON keys are pairwise distinct, or [Error Duplicate_field]. *)
+let check_unique_udt_fields ~udt_name (fields : Schema_ir.field list) =
+  let rec loop rem seen_ocaml seen_json =
+    match rem with
+    | [] -> Ok ()
+    | f :: rest ->
+        if List.exists (String.equal f.Schema_ir.ocaml_name) seen_ocaml then
+          Error
+            (Error.make
+               (Error.Duplicate_field
+                  { udt_name; field_name = f.ocaml_name }))
+        else if List.exists (String.equal f.json_name) seen_json then
+          Error
+            (Error.make
+               (Error.Duplicate_field { udt_name; field_name = f.json_name }))
+        else
+          loop rest (f.ocaml_name :: seen_ocaml) (f.json_name :: seen_json)
+  in
+  loop fields [] []
+
 (** Converts a [Cst.type_decl] into either [`Extracted udt], [`Unsupported (name, err)], or [`Ignored].
     @param td Type declaration CST node.
     @return Classification of [td] for schema extraction. *)
@@ -94,7 +117,7 @@ let classify_type_decl (td : Cst.type_decl) =
       (Trivia.last_docstring_in_list td.td_lead_kw.leading_trivia)
       clean_doc_prose
   in
-  if td.td_params <> [] then
+  if not (List.is_empty td.td_params) then
     `Unsupported
       ( tname,
         Error.make ~span:td.td_name.span
@@ -107,32 +130,36 @@ let classify_type_decl (td : Cst.type_decl) =
     match td.td_kind with
     | Cst.Record_type { fields; _ } -> (
         let field_res =
-          map_list
-            (fun (rf : Cst.record_field) ->
-              let* ir_t = cst_type_to_ir rf.rf_type in
-              let ocaml_name = rf.rf_name.text in
-              let json_name =
-                Option.value ~default:ocaml_name
-                  (Cst.extract_json_key_attr rf.rf_attrs)
-              in
-              let is_nullable_attr =
-                Cst.has_attr_named "json.nullable" rf.rf_attrs
-              in
-              let required =
-                match ir_t with
-                | Schema_ir.T_option _ when not is_nullable_attr -> false
-                | _ -> true
-              in
-              Ok
-                {
-                  Schema_ir.ocaml_name;
-                  json_name;
-                  field_type = ir_t;
-                  required;
-                  mutable_field = Option.is_some rf.rf_mutable;
-                  doc = record_field_doc rf;
-                })
-            fields
+          let* raw_ir_fields =
+            map_list
+              (fun (rf : Cst.record_field) ->
+                let* ir_t = cst_type_to_ir rf.rf_type in
+                let ocaml_name = rf.rf_name.text in
+                let json_name =
+                  Option.value ~default:ocaml_name
+                    (Cst.extract_json_key_attr rf.rf_attrs)
+                in
+                let is_nullable_attr =
+                  Cst.has_attr_named "json.nullable" rf.rf_attrs
+                in
+                let required =
+                  match ir_t with
+                  | Schema_ir.T_option _ when not is_nullable_attr -> false
+                  | _ -> true
+                in
+                Ok
+                  {
+                    Schema_ir.ocaml_name;
+                    json_name;
+                    field_type = ir_t;
+                    required;
+                    mutable_field = Option.is_some rf.rf_mutable;
+                    doc = record_field_doc rf;
+                  })
+              fields
+          in
+          let+ () = check_unique_udt_fields ~udt_name:tname raw_ir_fields in
+          raw_ir_fields
         in
         match field_res with
         | Ok ir_fields ->
@@ -213,39 +240,43 @@ let classify_class_decl (cd : Cst.class_decl) =
       cd.cd_fields
   in
   let fields_res =
-    map_list
-      (fun (mname, te, mattrs, mkw) ->
-        let* ir_t = cst_type_to_ir te in
-        let json_name =
-          Option.value ~default:mname (Cst.extract_json_key_attr mattrs)
-        in
-        let is_nullable_attr = Cst.has_attr_named "json.nullable" mattrs in
-        let required =
-          match ir_t with
-          | Schema_ir.T_option _ when not is_nullable_attr -> false
-          | _ -> true
-        in
-        let is_mut =
-          List.exists
-            (fun (raw_v, stripped_v) ->
-              String.equal raw_v mname || String.equal stripped_v mname)
-            mutable_vals
-        in
-        let fdoc =
-          Option.bind
-            (Trivia.last_docstring_in_list mkw.Token.leading_trivia)
-            clean_doc_prose
-        in
-        Ok
-          {
-            Schema_ir.ocaml_name = mname;
-            json_name;
-            field_type = ir_t;
-            required;
-            mutable_field = is_mut;
-            doc = fdoc;
-          })
-      getter_methods
+    let* raw_ir_fields =
+      map_list
+        (fun (mname, te, mattrs, mkw) ->
+          let* ir_t = cst_type_to_ir te in
+          let json_name =
+            Option.value ~default:mname (Cst.extract_json_key_attr mattrs)
+          in
+          let is_nullable_attr = Cst.has_attr_named "json.nullable" mattrs in
+          let required =
+            match ir_t with
+            | Schema_ir.T_option _ when not is_nullable_attr -> false
+            | _ -> true
+          in
+          let is_mut =
+            List.exists
+              (fun (raw_v, stripped_v) ->
+                String.equal raw_v mname || String.equal stripped_v mname)
+              mutable_vals
+          in
+          let fdoc =
+            Option.bind
+              (Trivia.last_docstring_in_list mkw.Token.leading_trivia)
+              clean_doc_prose
+          in
+          Ok
+            {
+              Schema_ir.ocaml_name = mname;
+              json_name;
+              field_type = ir_t;
+              required;
+              mutable_field = is_mut;
+              doc = fdoc;
+            })
+        getter_methods
+    in
+    let+ () = check_unique_udt_fields ~udt_name:cname raw_ir_fields in
+    raw_ir_fields
   in
   match fields_res with
   | Ok ir_fields ->

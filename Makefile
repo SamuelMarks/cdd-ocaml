@@ -51,7 +51,7 @@ doc:
 
 doc-check:
 	$(ENSURE_TOOLCHAIN)
-	$(DUNE) exec tools/check_doc_coverage.exe -- lib bin tools
+	$(DUNE) exec tools/check_doc_coverage.exe -- lib bin tools test
 
 coverage:
 	$(ENSURE_TOOLCHAIN)

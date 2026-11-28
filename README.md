@@ -7,6 +7,7 @@
 [![Test Coverage: 100%](https://img.shields.io/badge/test%20coverage-100%25-brightgreen.svg)](#quality-gates--verification)
 [![Doc Coverage: 100%](https://img.shields.io/badge/doc%20coverage-100%25-brightgreen.svg)](#quality-gates--verification)
 [![License](https://img.shields.io/badge/license-Apache--2.0%20OR%20MIT-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+[![CI & Release](https://github.com/SamuelMarks/cdd-ocaml/actions/workflows/ci.yml/badge.svg)](https://github.com/SamuelMarks/cdd-ocaml/actions/workflows/ci.yml)
 
 ---
 
@@ -167,7 +168,7 @@ Notice that the copyright header, the docstring on `account`, the inline `(* imm
 
 ```sh
 # Clone the repository
-git clone https://example.com/cdd-ocaml.git
+git clone https://github.com/SamuelMarks/cdd-ocaml.git
 cd cdd-ocaml
 
 # Build the SDK library, CLI executable, quality tools, and test suite
@@ -343,7 +344,7 @@ cdd-ocaml/
 2. **100% Documentation Coverage:**
    Verified both by `odoc` (`(odoc (warnings fatal))`) and by `tools/check_doc_coverage.exe`, which lexes all `.ml` and `.mli` sources to verify file headers, module/type/record-field/variant-constructor/class/val/method docstrings, and `@param` / `@return` tags on every function.
 3. **100% Test Coverage (Function, Line, and Branch/Expression):**
-   Verified via `bisect_ppx_ng` instrumentation and enforced by `tools/check_coverage.exe` across both Cobertura XML line/condition metrics and per-file `bisect-ppx-report` expression point counts (`3578 / 3578` points covered—`100.00%`).
+   Verified via `bisect_ppx_ng` instrumentation and enforced by `tools/check_coverage.exe` across both Cobertura XML line/condition metrics and per-file `bisect-ppx-report` expression point counts (`3773 / 3773` points covered—`100.00%`).
 4. **Total Type Safety (Zero Escape Hatches):**
    `Obj.magic`, `failwith`, `invalid_arg`, `Option.get`, `List.hd`, `List.tl`, warning suppressions (`[@warning "-..."]`), and coverage exclusions (`[@coverage off]`) are statically banned and audited by `check_doc_coverage.exe`.
 

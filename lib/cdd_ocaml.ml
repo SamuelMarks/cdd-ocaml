@@ -66,32 +66,39 @@ type json_output_format =
   | Sample_format  (** Emit canonical Sample JSON payload. *)
 
 (** Converts a JSON Schema or Sample JSON document into OCaml 5.5 Record or Class declarations (optionally including codec subroutines and standalone runtime).
+    @param is_mli When [true], emits [.mli] interface declarations and [val] signatures instead of [.ml] implementations (defaults to [false]).
     @param mode Optional input mode ([Auto], [Schema], or [Sample]; defaults to [Auto]).
     @param flavor Optional target UDT flavor ([Record] by default).
     @param root_name Optional root UDT name when untitled (defaults to ["root"]).
     @param with_codecs When [true], emits [<udt>_to_json]/[<udt>_of_json] subroutines (defaults to [false]).
     @param standalone When [true] and [with_codecs = true], prepends [Json_runtime] (defaults to [false]).
     @param json_source Raw JSON Schema or Sample JSON input string.
-    @return [Ok ocaml_ml_code] or [Error err]. *)
-let json_to_ocaml ?(mode = Json_infer.Auto) ?(flavor = Schema_ir.Record)
-    ?(root_name = "root") ?(with_codecs = false) ?(standalone = false)
-    json_source =
+    @return [Ok ocaml_code] or [Error err]. *)
+let json_to_ocaml ?(is_mli = false) ?(mode = Json_infer.Auto)
+    ?(flavor = Schema_ir.Record) ?(root_name = "root") ?(with_codecs = false)
+    ?(standalone = false) json_source =
   let open Result_syntax in
   let* json = Json.parse json_source in
   let+ bundle =
     Json_infer.parse_json_input ~mode ~root_name ~flavor json
   in
   let udt_opts = { Json_to_udt.default_options with flavor; root_name } in
-  let udt_code = Json_to_udt.emit_ml ~options:udt_opts bundle in
+  let udt_code =
+    if is_mli then Json_to_udt.emit_mli ~options:udt_opts bundle
+    else Json_to_udt.emit_ml ~options:udt_opts bundle
+  in
   if not with_codecs then udt_code
   else
     let rt_prefix =
-      if standalone then Codec_runtime.emit_ml () ^ "\x0a" else ""
+      if standalone then
+        (if is_mli then Codec_runtime.emit_mli () else Codec_runtime.emit_ml ())
+        ^ "\x0a"
+      else ""
     in
+    let c_opts = { Codec_gen.default_options with standalone = false } in
     let codec_code =
-      Codec_gen.emit_codecs_ml
-        ~options:{ Codec_gen.default_options with standalone = false }
-        bundle
+      if is_mli then Codec_gen.emit_codecs_mli ~options:c_opts bundle
+      else Codec_gen.emit_codecs_ml ~options:c_opts bundle
     in
     rt_prefix ^ udt_code ^ "\x0a" ^ codec_code
 
@@ -108,16 +115,19 @@ let ocaml_to_json ?(format = Schema_format) ?target_name ?(pretty = true)
   | Sample_format -> Udt_to_json.to_sample_json ?target_name ~pretty ocaml_source
 
 (** Generates JSON <-> UDT codec subroutines from existing OCaml 5.5 Record or Class source code.
+    @param is_mli When [true], emits [.mli] [val] signature items instead of [.ml] [let] bindings (defaults to [false]).
     @param target_name Optional target root UDT name.
     @param standalone Whether to prepend the zero-dependency [Json_runtime] module (defaults to [false]).
     @param ocaml_source Existing OCaml [.ml] or [.mli] source string.
-    @return [Ok codecs_ml_code] or [Error err]. *)
-let generate_codecs ?target_name ?(standalone = false) ocaml_source =
-  Codec_gen.from_ocaml_source ?target_name
+    @return [Ok codecs_code] or [Error err]. *)
+let generate_codecs ?(is_mli = false) ?target_name ?(standalone = false)
+    ocaml_source =
+  Codec_gen.from_ocaml_source ~is_mli ?target_name
     ~options:{ Codec_gen.default_options with standalone }
     ocaml_source
 
 (** Surgically synchronizes existing OCaml 5.5 source code in place against a JSON Schema or Sample JSON document while preserving 100% of comments, docstrings, and formatting trivia.
+    @param is_mli Optional [.mli] interface mode override ([None] auto-detects from signature constructs).
     @param mode Optional JSON input mode (defaults to [Auto]).
     @param flavor Optional UDT flavor override for newly created UDTs.
     @param target_name Optional target UDT name.
@@ -126,11 +136,12 @@ let generate_codecs ?target_name ?(standalone = false) ocaml_source =
     @param json_source Raw JSON Schema or Sample JSON input string.
     @param ocaml_source Existing OCaml [.ml] or [.mli] source string.
     @return [Ok synchronized_ocaml_source] or [Error err]. *)
-let sync_ocaml ?(mode = Json_infer.Auto) ?flavor ?target_name
+let sync_ocaml ?is_mli ?(mode = Json_infer.Auto) ?flavor ?target_name
     ?(sync_codecs = true) ?(standalone = false) ~json_source ocaml_source =
   let opts =
     {
       Patcher.default_options with
+      is_mli;
       mode;
       flavor;
       target_name;

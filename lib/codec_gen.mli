@@ -52,12 +52,14 @@ val emit_codecs_ml : ?options:options -> Schema_ir.schema_bundle -> string
     @return Formatted OCaml 5.5 [.mli] codec signatures. *)
 val emit_codecs_mli : ?options:options -> Schema_ir.schema_bundle -> string
 
-(** Parses existing OCaml UDT source code and emits [.ml] codec subroutines for its UDT(s).
+(** Parses existing OCaml UDT source code and emits [.ml] or [.mli] codec subroutines for its UDT(s).
+    @param is_mli When [true], emits [.mli] [val] signature items instead of [.ml] [let] bindings (defaults to [false]).
     @param target_name Optional target root UDT name.
     @param options Optional codec configuration (defaults to [default_options]).
     @param ocaml_source Existing OCaml [.ml] or [.mli] source containing Record/Class definitions.
-    @return [Ok codecs_ml] or [Error err]. *)
+    @return [Ok codecs_code] or [Error err]. *)
 val from_ocaml_source :
+  ?is_mli:bool ->
   ?target_name:string ->
   ?options:options ->
   string ->

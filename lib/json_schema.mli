@@ -2,7 +2,7 @@
 
 (** Heuristically detects whether a parsed [Json.t] document represents a JSON Schema rather than sample data.
     @param json Root JSON value to inspect.
-    @return [true] when [json] exhibits JSON Schema keywords ([$schema], [$ref], or [type] with schema facets). *)
+    @return [true] when [json] exhibits JSON Schema keywords ([$schema], [$ref], [$defs], or [type] with schema facets). *)
 val is_json_schema : Json.t -> bool
 
 (** Parses a JSON Schema document into a topologically ordered [Schema_ir.schema_bundle].

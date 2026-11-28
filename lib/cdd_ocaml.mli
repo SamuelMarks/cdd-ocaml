@@ -66,14 +66,16 @@ type json_output_format =
   | Sample_format  (** Emit canonical Sample JSON payload. *)
 
 (** Converts a JSON Schema or Sample JSON document into OCaml 5.5 Record or Class declarations (optionally including codec subroutines and standalone runtime).
+    @param is_mli When [true], emits [.mli] interface declarations and [val] signatures instead of [.ml] implementations (defaults to [false]).
     @param mode Optional input mode ([Auto], [Schema], or [Sample]; defaults to [Auto]).
     @param flavor Optional target UDT flavor ([Record] by default).
     @param root_name Optional root UDT name when untitled (defaults to ["root"]).
     @param with_codecs When [true], emits [<udt>_to_json]/[<udt>_of_json] subroutines (defaults to [false]).
     @param standalone When [true] and [with_codecs = true], prepends [Json_runtime] (defaults to [false]).
     @param json_source Raw JSON Schema or Sample JSON input string.
-    @return [Ok ocaml_ml_code] or [Error err]. *)
+    @return [Ok ocaml_code] or [Error err]. *)
 val json_to_ocaml :
+  ?is_mli:bool ->
   ?mode:Json_infer.input_mode ->
   ?flavor:Schema_ir.udt_flavor ->
   ?root_name:string ->
@@ -96,17 +98,20 @@ val ocaml_to_json :
   (string, Error.t) result
 
 (** Generates JSON <-> UDT codec subroutines from existing OCaml 5.5 Record or Class source code.
+    @param is_mli When [true], emits [.mli] [val] signature items instead of [.ml] [let] bindings (defaults to [false]).
     @param target_name Optional target root UDT name.
     @param standalone Whether to prepend the zero-dependency [Json_runtime] module (defaults to [false]).
     @param ocaml_source Existing OCaml [.ml] or [.mli] source string.
-    @return [Ok codecs_ml_code] or [Error err]. *)
+    @return [Ok codecs_code] or [Error err]. *)
 val generate_codecs :
+  ?is_mli:bool ->
   ?target_name:string ->
   ?standalone:bool ->
   string ->
   (string, Error.t) result
 
 (** Surgically synchronizes existing OCaml 5.5 source code in place against a JSON Schema or Sample JSON document while preserving 100% of comments, docstrings, and formatting trivia.
+    @param is_mli Optional [.mli] interface mode override ([None] auto-detects from signature constructs).
     @param mode Optional JSON input mode (defaults to [Auto]).
     @param flavor Optional UDT flavor override for newly created UDTs.
     @param target_name Optional target UDT name.
@@ -116,6 +121,7 @@ val generate_codecs :
     @param ocaml_source Existing OCaml [.ml] or [.mli] source string.
     @return [Ok synchronized_ocaml_source] or [Error err]. *)
 val sync_ocaml :
+  ?is_mli:bool ->
   ?mode:Json_infer.input_mode ->
   ?flavor:Schema_ir.udt_flavor ->
   ?target_name:string ->

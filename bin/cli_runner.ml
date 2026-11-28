@@ -90,6 +90,11 @@ let exit_code_of_error (err : Error.t) =
   | Error.Cli_usage_error _ | Error.File_io_error _ -> 2
   | _ -> 1
 
+(** Checks whether a filesystem path targets an OCaml [.mli] interface file.
+    @param path Filesystem path to inspect.
+    @return [true] when [path] ends with [".mli"]. *)
+let is_mli_path path = Filename.check_suffix path ".mli"
+
 (** Executes a parsed [Cli_args.command] returning `Ok ()` or `Error Error.t`.
     @param io Injected I/O capabilities.
     @param cmd Parsed CLI command.
@@ -104,9 +109,14 @@ let execute_command io cmd =
       Ok ()
   | Cli_args.From_json
       { input; output; flavor; mode; root_name; with_codecs; standalone } ->
+      let is_mli =
+        match output with
+        | Cli_args.File_out p -> is_mli_path p
+        | Cli_args.Stdout -> false
+      in
       let* json_src = read_input io input in
       let* ocaml_code =
-        Cdd_ocaml.json_to_ocaml ~mode ~flavor ~root_name ~with_codecs
+        Cdd_ocaml.json_to_ocaml ~is_mli ~mode ~flavor ~root_name ~with_codecs
           ~standalone json_src
       in
       write_output io output ocaml_code
@@ -117,6 +127,17 @@ let execute_command io cmd =
       in
       write_output io output json_out
   | Cli_args.Gen_codecs { input; output; in_place; target_name; standalone } ->
+      let out_mli =
+        match output with
+        | Cli_args.File_out p -> is_mli_path p
+        | Cli_args.Stdout -> false
+      in
+      let in_mli =
+        match input with
+        | Cli_args.File_in p -> is_mli_path p
+        | Cli_args.Stdin -> false
+      in
+      let is_mli = out_mli || in_mli in
       let* ocaml_src = read_input io input in
       let* emitted =
         if in_place then
@@ -127,13 +148,15 @@ let execute_command io cmd =
               ~options:
                 {
                   Patcher.default_options with
+                  is_mli = Some is_mli;
                   sync_codecs = true;
                   standalone;
                 }
               bundle cst
           in
           Cst_printer.print synced_cst
-        else Cdd_ocaml.generate_codecs ?target_name ~standalone ocaml_src
+        else
+          Cdd_ocaml.generate_codecs ~is_mli ?target_name ~standalone ocaml_src
       in
       write_output io output emitted
   | Cli_args.Sync
@@ -147,11 +170,19 @@ let execute_command io cmd =
         sync_codecs;
         standalone;
       } -> (
+      let out_mli =
+        match dest with
+        | Cli_args.Sync_output p -> is_mli_path p
+        | _ -> false
+      in
+      let is_mli_opt =
+        if is_mli_path ocaml_file || out_mli then Some true else None
+      in
       let* json_src = read_input io json_file in
       let* ocaml_src = read_input io (Cli_args.File_in ocaml_file) in
       let* updated =
-        Cdd_ocaml.sync_ocaml ~mode ?flavor ?target_name ~sync_codecs ~standalone
-          ~json_source:json_src ocaml_src
+        Cdd_ocaml.sync_ocaml ?is_mli:is_mli_opt ~mode ?flavor ?target_name
+          ~sync_codecs ~standalone ~json_source:json_src ocaml_src
       in
       match dest with
       | Cli_args.Sync_stdout -> write_output io Cli_args.Stdout updated

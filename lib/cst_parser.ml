@@ -304,7 +304,8 @@ let rec parse_type_tokens ts =
                   (1, false) inner_ts
               in
               if
-                (not closed_early) && inner_ts <> []
+                (not closed_early)
+                && not (List.is_empty inner_ts)
                 && not (has_top_binary_type_op inner_ts)
               then
                 Cst.Te_paren
@@ -321,7 +322,7 @@ let parse_record_fields inner_toks =
     match ts with
     | [] ->
         let last = List.rev cur in
-        List.rev (if last = [] then acc else (last, None) :: acc)
+        List.rev (if List.is_empty last then acc else (last, None) :: acc)
     | ({ Token.kind = Token.Semicolon; _ } as semi) :: rest
       when p_d = 0 && b_d = 0 ->
         split_semis rest 0 0 [] ((List.rev cur, Some semi) :: acc)

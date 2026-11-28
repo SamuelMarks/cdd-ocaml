@@ -319,7 +319,7 @@ exit /b 0
 
 :target_doc_check
 call :ensure_tools
-call %DUNE% exec tools/check_doc_coverage.exe -- lib bin tools
+call %DUNE% exec tools/check_doc_coverage.exe -- lib bin tools test
 if errorlevel 1 exit /b %ERRORLEVEL%
 exit /b 0
 

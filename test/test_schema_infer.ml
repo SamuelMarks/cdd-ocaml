@@ -158,10 +158,13 @@ let test_json_schema () =
         "    \x22multi_type\x22: {\x22type\x22: [\x22string\x22, \x22integer\x22]},";
         "    \x22implicit_obj\x22: {\x22properties\x22: {\x22k\x22: {\x22type\x22: \x22string\x22}}},";
         "    \x22untyped_any\x22: {},";
+        "    \x22bool_any\x22: true,";
+        "    \x22escaped_ref\x22: {\x22$ref\x22: \x22#/$defs/Ns~1Item~01\x22},";
         "    \x22nickname\x22: {\x22type\x22: \x22string\x22}";
         "  },";
         "  \x22$defs\x22: {";
-        "    \x22Address\x22: {\x22title\x22: \x22Address\x22, \x22type\x22: \x22object\x22, \x22properties\x22: {\x22city\x22: {\x22type\x22: \x22string\x22}, \x22self\x22: {\x22$ref\x22: \x22#/$defs/Address\x22}}}";
+        "    \x22Address\x22: {\x22title\x22: \x22Address\x22, \x22type\x22: \x22object\x22, \x22properties\x22: {\x22city\x22: {\x22type\x22: \x22string\x22}, \x22self\x22: {\x22$ref\x22: \x22#/$defs/Address\x22}}},";
+        "    \x22Ns/Item~1\x22: {\x22type\x22: \x22object\x22, \x22properties\x22: {\x22v\x22: {\x22type\x22: \x22integer\x22}}}";
         "  },";
         "  \x22definitions\x22: {";
         "    \x22LegacyAddr\x22: {\x22type\x22: \x22object\x22}";
@@ -174,6 +177,8 @@ let test_json_schema () =
     (Json_schema.is_json_schema j);
   Test_runner.assert_bool_eq ~msg:"is_json_schema $ref" true
     (Json_schema.is_json_schema (must_json "{\x22$ref\x22: \x22#\x22}"));
+  Test_runner.assert_bool_eq ~msg:"is_json_schema $defs" true
+    (Json_schema.is_json_schema (must_json "{\x22$defs\x22: {}}"));
   Test_runner.assert_bool_eq ~msg:"is_json_schema type+props" true
     (Json_schema.is_json_schema
        (must_json "{\x22type\x22: \x22object\x22, \x22properties\x22: {}}"));
@@ -231,6 +236,7 @@ let test_json_schema () =
       "{\x22required\x22: [1]}";
       "{\x22properties\x22: 1}";
       "{\x22properties\x22: {\x22a\x22: 1}}";
+      "{\x22properties\x22: {\x22a\x22: false}}";
       "{\x22properties\x22: {\x22a\x22: {\x22$ref\x22: 1}}}";
       "{\x22properties\x22: {\x22a\x22: {\x22$ref\x22: \x22http://ext\x22}}}";
       "{\x22properties\x22: {\x22a\x22: {\x22$ref\x22: \x22#/$defs/Missing\x22}}}";
@@ -239,6 +245,7 @@ let test_json_schema () =
       "{\x22properties\x22: {\x22a\x22: {\x22type\x22: 123}}}";
       "{\x22properties\x22: {\x22a\x22: {\x22type\x22: [123]}}}";
       "{\x22properties\x22: {\x22a\x22: {\x22type\x22: \x22object\x22, \x22properties\x22: 1}}}";
+      "{\x22title\x22: \x22DupObj\x22, \x22properties\x22: {\x22id\x22: {\x22type\x22: \x22integer\x22}, \x22id\x22: {\x22type\x22: \x22string\x22}}}";
     ]
   in
   List.iter

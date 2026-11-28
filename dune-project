@@ -9,9 +9,11 @@
 
 (authors "cdd-ocaml contributors")
 (maintainers "cdd-ocaml contributors")
-(license MIT)
-(homepage "https://example.com/cdd-ocaml")
-(bug_reports "https://example.com/cdd-ocaml/issues")
+(license "Apache-2.0 OR MIT")
+(homepage "https://github.com/SamuelMarks/cdd-ocaml")
+(bug_reports "https://github.com/SamuelMarks/cdd-ocaml/issues")
+(source
+ (github SamuelMarks/cdd-ocaml))
 
 (package
  (name cdd-ocaml)

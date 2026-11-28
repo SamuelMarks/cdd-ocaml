@@ -117,7 +117,12 @@ let test_doc_coverage_pass () =
          "";
        ]);
   let code, out = run_cmd "../tools/check_doc_coverage.exe" [ dir ] in
-  Test_runner.assert_int_eq ~msg:("expected pass: " ^ out) 0 code
+  Test_runner.assert_int_eq ~msg:("expected pass: " ^ out) 0 code;
+  let ws_code, ws_out =
+    run_cmd "../tools/check_doc_coverage.exe"
+      [ "../lib"; "../bin"; "../tools"; "." ]
+  in
+  Test_runner.assert_int_eq ~msg:("workspace doc gate: " ^ ws_out) 0 ws_code
 
 (** Verifies that [check_doc_coverage.exe] rejects undocumented items, missing [@param]/[@return], and forbidden constructs.
     @param () Unit argument.
@@ -132,6 +137,7 @@ let test_doc_coverage_failures () =
          "type bad_var = A | B";
          "(** Missing param and return. *)";
          "let f x y = Option.get (Some (x + y))";
+         "let g r = Result.get_ok r + Stdlib.invalid_arg \x22x\x22 + failwith \x22y\x22";
          "class c x = object";
          "  val z = x";
          "  method m = z";
@@ -149,6 +155,12 @@ let test_doc_coverage_failures () =
     (String.includes ~affix:"bad_var.A" out);
   Test_runner.assert_true ~msg:"reports forbidden Option.get"
     (String.includes ~affix:"Option.get" out);
+  Test_runner.assert_true ~msg:"reports forbidden Result.get_ok"
+    (String.includes ~affix:"Result.get_ok" out);
+  Test_runner.assert_true ~msg:"reports forbidden Stdlib.invalid_arg"
+    (String.includes ~affix:"Stdlib.invalid_arg" out);
+  Test_runner.assert_true ~msg:"reports forbidden failwith"
+    (String.includes ~affix:"failwith" out);
   Test_runner.assert_true ~msg:"reports forbidden coverage off"
     (String.includes ~affix:"coverage off" out);
   let missing_code, _ =

@@ -355,12 +355,15 @@ let emit_codecs_mli ?(options = default_options)
   in
   runtime_header ^ String.concat "\x0a\x0a" sigs ^ "\x0a"
 
-(** Parses existing OCaml UDT source code and emits [.ml] codec subroutines for its UDT(s).
+(** Parses existing OCaml UDT source code and emits [.ml] or [.mli] codec subroutines for its UDT(s).
+    @param is_mli When [true], emits [.mli] [val] signature items instead of [.ml] [let] bindings (defaults to [false]).
     @param target_name Optional target root UDT name.
     @param options Optional codec configuration (defaults to [default_options]).
     @param ocaml_source Existing OCaml [.ml] or [.mli] source containing Record/Class definitions.
-    @return [Ok codecs_ml] or [Error err]. *)
-let from_ocaml_source ?target_name ?(options = default_options) ocaml_source =
+    @return [Ok codecs_code] or [Error err]. *)
+let from_ocaml_source ?(is_mli = false) ?target_name
+    ?(options = default_options) ocaml_source =
   let* cst = Cst_parser.parse ocaml_source in
   let+ bundle = Udt_to_json.extract_schema ?target_name cst in
-  emit_codecs_ml ~options bundle
+  if is_mli then emit_codecs_mli ~options bundle
+  else emit_codecs_ml ~options bundle

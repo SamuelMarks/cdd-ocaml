@@ -123,6 +123,9 @@ let test_udt_to_json_roundtrips () =
       (None, "type unit_field = { u : unit }");
       (None, "type tup_field = { t : int * string }");
       (None, "class bad_cls () = object method m : int * string = (1, \x22a\x22) end");
+      (None, "type dup_ocaml = { x : int; x : string }");
+      (None, "type dup_json = { a : int [@json.key \x22k\x22]; b : int [@json.key \x22k\x22] }");
+      (None, "class dup_cls () = object val a_ = 1 val b_ = 2 method a : int = a_ [@json.key \x22k\x22] method b : int = b_ [@json.key \x22k\x22] end");
     ]
   in
   List.iter

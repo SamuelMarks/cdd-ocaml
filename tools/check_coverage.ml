@@ -204,7 +204,10 @@ let rec list_ml_files dir =
     List.concat_map
       (fun e -> list_ml_files (Filename.concat dir e))
       entries
-  else if Filename.check_suffix dir ".ml" then [ dir ]
+  else if
+    Filename.check_suffix dir ".ml"
+    && not (Filename.check_suffix dir ".pp.ml")
+  then [ dir ]
   else []
 
 (** Reads a file completely into a string.

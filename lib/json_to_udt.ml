@@ -197,7 +197,7 @@ let emit_class_ml_decl ~options ~kw (u : Schema_ir.udt) =
       u.fields
   in
   let inside =
-    if vals_and_methods = [] then " "
+    if List.is_empty vals_and_methods then " "
     else "\x0a" ^ String.concat "\x0a\x0a" vals_and_methods ^ "\x0a"
   in
   Printf.sprintf "%s%s %s %s = object%send" top_doc kw u.ocaml_type_name
@@ -277,7 +277,7 @@ let emit_class_mli_decl ~options ~kw (u : Schema_ir.udt) =
       u.fields
   in
   let inside =
-    if members = [] then " "
+    if List.is_empty members then " "
     else "\x0a" ^ String.concat "\x0a\x0a" members ^ "\x0a"
   in
   Printf.sprintf "%s%s %s :\x0a%s%s\x0a%sobject%send" top_doc kw

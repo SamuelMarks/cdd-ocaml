@@ -11,16 +11,16 @@ let schema_err pointer reason =
 
 (** Heuristically detects whether a parsed [Json.t] document represents a JSON Schema rather than sample data.
     @param json Root JSON value to inspect.
-    @return [true] when [json] exhibits JSON Schema keywords ([$schema], [$ref], or [type] with schema facets). *)
+    @return [true] when [json] exhibits JSON Schema keywords ([$schema], [$ref], [$defs], or [type] with schema facets). *)
 let is_json_schema json =
   match json with
   | Json.Object fields ->
       let has k = List.exists (fun (fk, _) -> String.equal fk k) fields in
-      if has "$schema" || has "$ref" then true
+      if has "$schema" || has "$ref" || has "$defs" then true
       else
         (match Json.member "type" json with
         | Some (Json.String ("object" | "array")) ->
-            has "properties" || has "$defs" || has "definitions" || has "items"
+            has "properties" || has "definitions" || has "items"
             || has "additionalProperties"
         | _ -> false)
   | _ -> false
@@ -44,6 +44,31 @@ let parse_required_list ~pointer schema_obj =
   | Some _ ->
       schema_err (pointer ^ "/required") "'required' must be a JSON array"
 
+(** Validates that an object schema's ["properties"] map contains no duplicate raw JSON keys.
+    @param udt_name Enclosing OCaml UDT name for diagnostics.
+    @param keys Ordered list of raw JSON property names.
+    @return [Ok ()] when all keys are distinct, or [Error Duplicate_field]. *)
+let check_unique_json_keys ~udt_name keys =
+  let rec loop rem seen =
+    match rem with
+    | [] -> Ok ()
+    | k :: rest ->
+        if List.exists (String.equal k) seen then
+          Error
+            (Error.make
+               (Error.Duplicate_field { udt_name; field_name = k }))
+        else loop rest (k :: seen)
+  in
+  loop keys []
+
+(** Decodes RFC 6901 JSON Pointer escape sequences (["~1"] -> ["/"] and ["~0"] -> ["~"]).
+    @param token Escaped JSON Pointer reference segment.
+    @return Unescaped definition key. *)
+let unescape_json_pointer token =
+  token
+  |> String.replace_all ~sub:"~1" ~by:"/"
+  |> String.replace_all ~sub:"~0" ~by:"~"
+
 (** Resolves a local JSON Pointer reference (["#"], ["#/$defs/X"], ["#/definitions/X"]).
     @param pointer JSON Pointer where [$ref] appeared.
     @param root_ocaml_name OCaml type name of the root schema.
@@ -55,9 +80,9 @@ let resolve_ref ~pointer ~root_ocaml_name ~defs ref_str =
   else
     let def_name_opt =
       if String.starts_with ~prefix:"#/$defs/" ref_str then
-        Some (String.drop_first 8 ref_str)
+        Some (unescape_json_pointer (String.drop_first 8 ref_str))
       else if String.starts_with ~prefix:"#/definitions/" ref_str then
-        Some (String.drop_first 14 ref_str)
+        Some (unescape_json_pointer (String.drop_first 14 ref_str))
       else None
     in
     match def_name_opt with
@@ -123,6 +148,7 @@ let of_json ?(root_name = "root") ?(flavor = Schema_ir.Record) json =
                   "'properties' must be a JSON object"
           in
           let raw_keys = List.map fst prop_pairs in
+          let* () = check_unique_json_keys ~udt_name:ocaml_name raw_keys in
           let name_map = Naming.deduplicate_field_names raw_keys in
           let combined =
             List.combine name_map (List.map snd prop_pairs)
@@ -257,7 +283,10 @@ let of_json ?(root_name = "root") ?(flavor = Schema_ir.Record) json =
                         | Some _ ->
                             parse_inline_object ~pointer ~child_hint schema_val
                         | None -> Ok Schema_ir.T_any_json))))
-        | _ -> schema_err pointer "Schema definition must be a JSON object"
+        | Json.Bool true -> Ok Schema_ir.T_any_json
+        | _ ->
+            schema_err pointer
+              "Schema definition must be a JSON object or boolean true"
       and parse_inline_object ~pointer ~child_hint schema_val =
         match
           ( Json.member "properties" schema_val,
@@ -434,7 +463,8 @@ let udt_to_schema_object ~is_root ~root_name ~defs_field (udt : Schema_ir.udt) =
   in
   let body =
     [ ("type", Json.String "object"); ("properties", Json.Object props) ]
-    @ (if req_names = [] then [] else [ ("required", Json.Array req_names) ])
+    @ (if List.is_empty req_names then []
+       else [ ("required", Json.Array req_names) ])
     @ [ ("additionalProperties", Json.Bool false) ]
     @ defs_field
   in
@@ -457,7 +487,7 @@ let to_json (bundle : Schema_ir.schema_bundle) =
       bundle.definitions
   in
   let defs_field =
-    if helper_udts = [] then []
+    if List.is_empty helper_udts then []
     else
       let entries =
         List.map

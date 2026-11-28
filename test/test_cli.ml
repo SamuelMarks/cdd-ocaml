@@ -62,6 +62,26 @@ let test_public_sdk_facade () =
       ~msg:"sdk standalone"
       (Cdd_ocaml.json_to_ocaml ~with_codecs:true ~standalone:true j)
   in
+  let mli_plain =
+    Test_runner.assert_ok ~pp_err:Cdd_ocaml.Error.to_string ~msg:"sdk mli plain"
+      (Cdd_ocaml.json_to_ocaml ~is_mli:true j)
+  in
+  let mli_codecs =
+    Test_runner.assert_ok ~pp_err:Cdd_ocaml.Error.to_string ~msg:"sdk mli codecs"
+      (Cdd_ocaml.json_to_ocaml ~is_mli:true ~with_codecs:true ~standalone:false j)
+  in
+  let mli_standalone =
+    Test_runner.assert_ok ~pp_err:Cdd_ocaml.Error.to_string
+      ~msg:"sdk mli standalone"
+      (Cdd_ocaml.json_to_ocaml ~is_mli:true ~with_codecs:true ~standalone:true j)
+  in
+  Test_runner.assert_true ~msg:"mli_plain has type root"
+    (String.includes ~affix:"type root" mli_plain);
+  Test_runner.assert_true ~msg:"mli_codecs has val root_to_json"
+    (String.includes ~affix:"val root_to_json" mli_codecs);
+  Test_runner.assert_true ~msg:"mli_standalone has sig without = struct"
+    (String.includes ~affix:"module Json_runtime : sig" mli_standalone
+    && not (String.includes ~affix:"end = struct" mli_standalone));
   Test_runner.assert_true ~msg:"has Json_runtime"
     (String.includes ~affix:"module Json_runtime" ml_standalone);
   Test_runner.assert_bool_eq ~msg:"no Json_runtime when standalone=false" false
@@ -82,15 +102,30 @@ let test_public_sdk_facade () =
     Test_runner.assert_ok ~pp_err:Cdd_ocaml.Error.to_string ~msg:"sdk gen_codecs"
       (Cdd_ocaml.generate_codecs ml_plain)
   in
+  let gen_c_mli =
+    Test_runner.assert_ok ~pp_err:Cdd_ocaml.Error.to_string
+      ~msg:"sdk gen_codecs mli"
+      (Cdd_ocaml.generate_codecs ~is_mli:true mli_plain)
+  in
   Test_runner.assert_true ~msg:"gen_c has root_to_json"
     (String.includes ~affix:"root_to_json" gen_c);
+  Test_runner.assert_true ~msg:"gen_c_mli has val root_to_json"
+    (String.includes ~affix:"val root_to_json" gen_c_mli);
   let synced =
     Test_runner.assert_ok ~pp_err:Cdd_ocaml.Error.to_string ~msg:"sdk sync_ocaml"
       (Cdd_ocaml.sync_ocaml ~json_source:"{\x22id\x22: 1, \x22extra\x22: true}"
          ml_plain)
   in
+  let synced_mli =
+    Test_runner.assert_ok ~pp_err:Cdd_ocaml.Error.to_string
+      ~msg:"sdk sync_ocaml mli"
+      (Cdd_ocaml.sync_ocaml ~is_mli:true
+         ~json_source:"{\x22id\x22: 1, \x22extra\x22: true}" "")
+  in
   Test_runner.assert_true ~msg:"synced has extra"
-    (String.includes ~affix:"extra : bool" synced)
+    (String.includes ~affix:"extra : bool" synced);
+  Test_runner.assert_true ~msg:"synced_mli has val root_to_json"
+    (String.includes ~affix:"val root_to_json" synced_mli)
 
 (** Tests every subcommand, flag combination, mutually exclusive validation, and error path in [Cli_args] & [Cli_runner].
     @param () Unit argument.
@@ -156,6 +191,9 @@ let test_cli_args_and_runner () =
        ]);
   Test_runner.assert_int_eq ~msg:"from-json mode auto" 0
     (Cli_runner.run ~io [ "from-json"; "-i"; "in.json"; "--mode"; "auto" ]);
+  Test_runner.assert_int_eq ~msg:"from-json file->mli" 0
+    (Cli_runner.run ~io
+       [ "from-json"; "-i"; "in.json"; "-o"; "out.mli"; "--standalone" ]);
   (* 3. to-json (schema & compact sample —note compact JSON has no trailing newline so write_output adds `
 `!). *)
   Test_runner.assert_int_eq ~msg:"to-json schema" 0
@@ -174,8 +212,12 @@ let test_cli_args_and_runner () =
   Test_runner.assert_int_eq ~msg:"to-json compact sample stdout" 0
     (Cli_runner.run ~io
        [ "to-json"; "-i"; "out.ml"; "-o"; "-"; "--format"; "sample"; "--compact" ]);
-  (* 4. gen-codecs (stdout + --output + --in-place). *)
+  (* 4. gen-codecs (stdout + --output + --in-place + .mli variants + stdin). *)
   Hashtbl.replace env.files "udt.ml" "type box = { v : int }\x0a";
+  Hashtbl.replace env.files "udt.mli" "type box = { v : int }\x0a";
+  env.stdin_data <- Ok "type box = { v : int }\x0a";
+  Test_runner.assert_int_eq ~msg:"gen-codecs stdin->stdout" 0
+    (Cli_runner.run ~io [ "gen-codecs" ]);
   Test_runner.assert_int_eq ~msg:"gen-codecs stdout" 0
     (Cli_runner.run ~io
        [
@@ -188,17 +230,40 @@ let test_cli_args_and_runner () =
          "box";
          "--standalone";
        ]);
+  Test_runner.assert_int_eq ~msg:"gen-codecs out mli" 0
+    (Cli_runner.run ~io [ "gen-codecs"; "-i"; "udt.ml"; "-o"; "codecs.mli" ]);
+  Test_runner.assert_int_eq ~msg:"gen-codecs in mli -> stdout" 0
+    (Cli_runner.run ~io [ "gen-codecs"; "-i"; "udt.mli"; "-o"; "-" ]);
   Test_runner.assert_int_eq ~msg:"gen-codecs -o" 0
     (Cli_runner.run ~io [ "gen-codecs"; "-i"; "udt.ml"; "-o"; "-" ]);
   Test_runner.assert_int_eq ~msg:"gen-codecs --in-place" 0
     (Cli_runner.run ~io
        [ "gen-codecs"; "--input"; "udt.ml"; "--in-place" ]);
-  (* 5. sync (--output, -o, --in-place, stdout, --check drifted=1 & --check clean=0, --sync-codecs, --no-sync-codecs, --standalone). *)
+  Test_runner.assert_int_eq ~msg:"gen-codecs --in-place mli" 0
+    (Cli_runner.run ~io
+       [ "gen-codecs"; "--input"; "udt.mli"; "--in-place" ]);
+  (* 5. sync (--output, -o, --in-place, stdout, --check drifted=1 & --check clean=0, --sync-codecs, --no-sync-codecs, --standalone, .mli). *)
   Hashtbl.replace env.files "model.ml"
     "(* keep comment *)\x0atype root = { old_f : int }\x0a";
+  Hashtbl.replace env.files "model.mli"
+    "(* keep mli comment *)\x0atype root = { old_f : int }\x0a";
   Test_runner.assert_int_eq ~msg:"sync --check drifted -> 1" 1
     (Cli_runner.run ~io
        [ "sync"; "--json"; "in.json"; "--ocaml"; "model.ml"; "--check" ]);
+  Test_runner.assert_int_eq ~msg:"sync mli --in-place" 0
+    (Cli_runner.run ~io
+       [ "sync"; "--json"; "in.json"; "--ocaml"; "model.mli"; "--in-place" ]);
+  Test_runner.assert_int_eq ~msg:"sync ml -> mli output" 0
+    (Cli_runner.run ~io
+       [
+         "sync";
+         "--json";
+         "in.json";
+         "--ocaml";
+         "model.ml";
+         "-o";
+         "synced_iface.mli";
+       ]);
   Test_runner.assert_int_eq ~msg:"sync stdout" 0
     (Cli_runner.run ~io
        [

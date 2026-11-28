@@ -291,11 +291,16 @@ let struct_lines =
     "        if not exp_ok then Error (Invalid_json { line = l0; col = c0; message = \x22Malformed number\x22 })";
     "        else";
     "          let s = String.sub cur.src start_off (cur.off - start_off) in";
+    "          let parse_finite_float raw =";
+    "            let f = float_of_string raw in";
+    "            if Float.is_finite f then Ok (Float f)";
+    "            else Error (Invalid_json { line = l0; col = c0; message = \x22Numeric literal overflows finite float\x22 })";
+    "          in";
     "          if not !is_fl then";
     "            match int_of_string_opt s with";
     "            | Some i -> Ok (Int i)";
-    "            | None -> Ok (Float (float_of_string s))";
-    "          else Ok (Float (float_of_string s)))";
+    "            | None -> parse_finite_float s";
+    "          else parse_finite_float s)";
     "";
     "  (** Recursively parses a JSON value.";
     "      @param cur Active cursor.";

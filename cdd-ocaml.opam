@@ -6,9 +6,9 @@ description:
   "Zero-runtime-dependency OCaml 5.5 SDK and CLI for bidirectional conversion between JSON Schema / Sample JSON and OCaml records/classes, strongly-typed JSON codec generation, and lossless trivia-preserving in-place synchronization."
 maintainer: ["cdd-ocaml contributors"]
 authors: ["cdd-ocaml contributors"]
-license: "MIT"
-homepage: "https://example.com/cdd-ocaml"
-bug-reports: "https://example.com/cdd-ocaml/issues"
+license: "Apache-2.0 OR MIT"
+homepage: "https://github.com/SamuelMarks/cdd-ocaml"
+bug-reports: "https://github.com/SamuelMarks/cdd-ocaml/issues"
 depends: [
   "ocaml" {>= "5.5.0"}
   "dune" {>= "3.17" & >= "3.17"}
@@ -29,3 +29,4 @@ build: [
     "@doc" {with-doc}
   ]
 ]
+dev-repo: "git+https://github.com/SamuelMarks/cdd-ocaml.git"

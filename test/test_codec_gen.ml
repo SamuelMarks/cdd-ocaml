@@ -117,7 +117,10 @@ let test_compile_and_execute_codecs () =
          "       | _ -> failwith \x22expected Type_mismatch\x22);";
          "      (match Gen_rec.node_of_json_string \x22{\x22 with";
          "       | Error (Gen_rec.Json_runtime.Invalid_json _) -> ()";
-         "       | _ -> failwith \x22expected Invalid_json\x22)";
+         "       | _ -> failwith \x22expected Invalid_json\x22);";
+         "      (match Gen_rec.node_of_json_string \x22{\x5c\x22$id\x5c\x22: 1e500}\x22 with";
+         "       | Error (Gen_rec.Json_runtime.Invalid_json _) -> ()";
+         "       | _ -> failwith \x22expected overflow Invalid_json\x22)";
          "";
        ]);
   let cc_code, cc_out =

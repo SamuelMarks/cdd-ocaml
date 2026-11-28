@@ -14,7 +14,15 @@
   ../tools/check_doc_coverage.exe
   ../tools/check_coverage.exe
   ../tools/format_code.exe
-  ../tools/update_shields.exe))
+  ../tools/update_shields.exe
+  (glob_files ../lib/*.ml)
+  (glob_files ../lib/*.mli)
+  (glob_files ../bin/*.ml)
+  (glob_files ../bin/*.mli)
+  (glob_files ../tools/*.ml)
+  (glob_files ../tools/*.mli)
+  (glob_files *.ml)
+  (glob_files *.mli)))
 
 (test
  (name test_span_error)

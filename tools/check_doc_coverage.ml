@@ -388,6 +388,41 @@ let check_forbidden ~file toks =
       :: rest ->
         scan_pairs rest
           ({ file; line; col; message = "Forbidden partial Option.get" } :: acc)
+    | { kind = Uident "Result"; line; col; _ }
+      :: { kind = Punct "."; _ }
+      :: { kind = Lident (("get_ok" | "get_error") as fn_name); _ }
+      :: rest ->
+        scan_pairs rest
+          ({
+             file;
+             line;
+             col;
+             message = Printf.sprintf "Forbidden partial Result.%s" fn_name;
+           }
+          :: acc)
+    | { kind = Uident "Stdlib"; line; col; _ }
+      :: { kind = Punct "."; _ }
+      :: { kind = Lident (("failwith" | "invalid_arg") as fn_name); _ }
+      :: rest ->
+        scan_pairs rest
+          ({
+             file;
+             line;
+             col;
+             message =
+               Printf.sprintf "Forbidden exception helper Stdlib.%s" fn_name;
+           }
+          :: acc)
+    | { kind = Lident (("failwith" | "invalid_arg") as fn_name); line; col; _ }
+      :: rest ->
+        scan_pairs rest
+          ({
+             file;
+             line;
+             col;
+             message = Printf.sprintf "Forbidden exception helper %s" fn_name;
+           }
+          :: acc)
     | { kind = Uident "List"; line; col; _ }
       :: { kind = Punct "."; _ }
       :: { kind = Lident (("hd" | "tl") as fn_name); _ }
@@ -1619,7 +1654,9 @@ let rec collect_ocaml_files root =
         (fun entry -> collect_ocaml_files (Filename.concat root entry))
         entries
   else if
-    Filename.check_suffix root ".ml" || Filename.check_suffix root ".mli"
+    (Filename.check_suffix root ".ml" || Filename.check_suffix root ".mli")
+    && not (Filename.check_suffix root ".pp.ml")
+    && not (Filename.check_suffix root ".pp.mli")
   then [ root ]
   else []
 

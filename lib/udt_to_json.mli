@@ -8,7 +8,7 @@ val cst_type_to_ir : Cst.type_expr -> (Schema_ir.typ, Error.t) result
 (** Extracts a topologically ordered [Schema_ir.schema_bundle] from a parsed OCaml [Cst.source_file].
     @param target_name Optional explicit UDT name to select as [bundle.root] (defaults to the last UDT in file order).
     @param file Lossless parsed OCaml CST.
-    @return [Ok bundle] or [Error (Udt_not_found | Unsupported_udt_construct)]. *)
+    @return [Ok bundle] or [Error (Udt_not_found | Unsupported_udt_construct | Duplicate_field)]. *)
 val extract_schema :
   ?target_name:string -> Cst.source_file -> (Schema_ir.schema_bundle, Error.t) result
 
